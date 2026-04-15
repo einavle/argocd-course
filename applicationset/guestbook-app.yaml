@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: guestbook
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            argocd.argoproj.io/secret-type: cluster
+  template:
+    metadata:
+      name: guestbook-{{ index .metadata.labels "env" }}-{{ index .metadata.labels "region" }}
+    #   labels:
+    #     env: '{{ .metadata.labels.env }}'
+    #     region: '{{ .metadata.labels.region }}'
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/einavle/argocd-example-apps-labs.git
+        targetRevision: HEAD
+        path: helm-guestbook
+        helm:
+          valueFiles:
+            - '{{ index .metadata.labels "env" }}/{{ index .metadata.labels "region" }}/values.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: guestbook
